@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="fa">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#090b13">
+	<title>I Coda</title>
+	<style>
+		:root {
+			color-scheme: dark;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		html,
+		body {
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			overflow: hidden;
+		}
+
+		body {
+			background: radial-gradient(ellipse at 50% 45%, #111522 0%, #0b0e18 52%, #070910 100%);
+			font-family: system-ui, sans-serif;
+		}
+
+		@media (pointer: fine) {
+			* {
+				cursor: none !important;
+			}
+		}
+
+		canvas {
+			position: fixed;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			display: block;
+		}
+
+		.vignette {
+			position: fixed;
+			inset: 0;
+			pointer-events: none;
+			background: radial-gradient(ellipse at center, transparent 35%, rgba(4, 6, 12, .35) 100%);
+		}
+
+		.hero-overlay {
+			position: fixed;
+			inset: 0;
+			z-index: 2;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: clamp(16px, 3.2vh, 26px);
+			padding: 20px;
+			pointer-events: none;
+		}
+
+		.online-status,
+		.hero-button {
+			position: relative;
+			isolation: isolate;
+			overflow: hidden;
+			color: #f5f2eb;
+			border: 1px solid rgba(238, 245, 255, .46);
+			background:
+				radial-gradient(ellipse at var(--glare-x, 30%) var(--glare-y, 0%), rgba(255, 255, 255, .27), transparent 58%),
+				linear-gradient(155deg, rgba(255, 255, 255, .21), rgba(206, 221, 245, .07) 22%, rgba(31, 43, 65, .2) 48%, rgba(5, 9, 17, .64)),
+				linear-gradient(35deg, rgba(68, 111, 178, .09), transparent 46%, rgba(255, 255, 255, .055));
+			box-shadow:
+				0 14px 36px rgba(0, 0, 0, .42),
+				inset 0 1.5px 1px rgba(255, 255, 255, .68),
+				inset 0 -1px 2px rgba(3, 8, 18, .48),
+				inset 1px 0 1px rgba(255, 255, 255, .28),
+				inset -1px 0 1px rgba(179, 211, 255, .16);
+			backdrop-filter: blur(18px) saturate(175%);
+			-webkit-backdrop-filter: blur(18px) saturate(175%);
+		}
+
+		.online-status {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			min-height: 34px;
+			padding: 7px 18px;
+			border-radius: 999px;
+			font: 700 .74rem/1 system-ui, sans-serif;
+			letter-spacing: .14em;
+			text-transform: uppercase;
+			text-shadow: 0 1px 8px rgba(0, 0, 0, .75);
+		}
+
+		.online-status::after,
+		.hero-button::after {
+			content: "";
+			position: absolute;
+			z-index: 0;
+			inset: 1px;
+			border: 1px solid rgba(255, 255, 255, .2);
+			border-radius: inherit;
+			background: linear-gradient(120deg, rgba(255, 255, 255, .16), transparent 34% 72%, rgba(255, 255, 255, .06));
+			pointer-events: none;
+		}
+
+		.online-status>*,
+		.hero-button>* {
+			position: relative;
+			z-index: 1;
+		}
+
+		.online-indicator {
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+			background: #27d79b;
+			box-shadow: 0 0 8px #27d79b, 0 0 18px rgba(39, 215, 155, .75);
+			animation: online-pulse 2.4s ease-in-out infinite;
+		}
+
+		@keyframes online-pulse {
+			50% {
+				transform: scale(1.24);
+				opacity: .76;
+				box-shadow: 0 0 13px #27d79b, 0 0 24px rgba(39, 215, 155, .9);
+			}
+		}
+
+		.hero-title {
+			margin: 0;
+			color: #f5f2eb;
+			font: 750 clamp(2rem, 10vw, 4.2rem)/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			letter-spacing: -.075em;
+			text-align: center;
+			white-space: nowrap;
+			text-shadow: 0 5px 24px rgba(0, 0, 0, .92), 0 1px 2px rgba(255, 255, 255, .24);
+			pointer-events: none;
+		}
+
+		.blinking-cursor {
+			display: inline-block;
+			margin-left: .04em;
+			animation: underscore-blink 1.05s steps(2, start) infinite;
+		}
+
+		.blinking-cursor.is-typing {
+			animation: none;
+			opacity: 1;
+		}
+
+		@keyframes underscore-blink {
+
+			50%,
+			100% {
+				opacity: 0;
+			}
+		}
+
+		.hero-buttons {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: center;
+			gap: 14px;
+			padding: 8px;
+			pointer-events: none;
+		}
+
+		.hero-button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			min-width: 128px;
+			min-height: 46px;
+			padding: 11px 22px;
+			border-radius: 999px;
+			color: inherit;
+			font: 650 .88rem/1 system-ui, sans-serif;
+			letter-spacing: .025em;
+			text-decoration: none;
+			text-shadow: 0 1px 8px rgba(0, 0, 0, .75);
+			pointer-events: auto;
+			will-change: transform;
+			transition: transform .34s cubic-bezier(.2, .7, .25, 1), border-color .24s ease, box-shadow .24s ease;
+		}
+
+		.hero-button:hover {
+			border-color: rgba(255, 255, 255, .66);
+			box-shadow: 0 17px 40px rgba(0, 0, 0, .5), 0 0 22px rgba(185, 210, 255, .12), inset 0 2px 3px rgba(255, 255, 255, .64), inset 0 -2px 8px rgba(120, 160, 220, .16);
+		}
+
+		.hero-button svg {
+			width: 17px;
+			height: 17px;
+			flex: 0 0 auto;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 1.9;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5));
+		}
+
+		@media (max-width: 380px) {
+			.hero-overlay {
+				gap: 16px;
+			}
+
+			.hero-button {
+				min-width: 116px;
+				padding-inline: 16px;
+			}
+
+			.hero-buttons {
+				gap: 8px;
+			}
+		}
+
+		#cursor-root {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 0;
+			height: 0;
+			pointer-events: none;
+			z-index: 9999;
+			mix-blend-mode: difference;
+		}
+
+		#cursor-dot {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 6px;
+			height: 6px;
+			margin: -3px 0 0 -3px;
+			border-radius: 50%;
+			background: #fff;
+			box-shadow: 0 0 10px rgba(255, 255, 255, .9);
+			pointer-events: none;
+			will-change: transform;
+			transition: transform .05s cubic-bezier(.2, .9, .3, 1.2);
+		}
+
+		#cursor-droplet {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 44px;
+			height: 44px;
+			margin: -22px 0 0 -22px;
+			border: 1.4px solid rgba(245, 242, 235, .65);
+			background: transparent;
+			border-radius: 50% 60% 60% 50% / 50% 50% 70% 70%;
+			pointer-events: none;
+			will-change: transform;
+		}
+
+		@media (pointer: coarse) {
+			#cursor-root {
+				display: none;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			canvas {
+				animation: none;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<canvas id="bg" aria-hidden="true"></canvas>
+	<div class="vignette" aria-hidden="true"></div>
+	<main class="hero-overlay" aria-label="Portfolio introduction">
+		<div class="online-status"><span class="online-indicator" aria-hidden="true"></span><span>Online</span></div>
+		<h1 class="hero-title" aria-label="I write Code"><span id="typed-heading"></span><span id="title-cursor" class="blinking-cursor is-typing" aria-hidden="true">_</span></h1>
+		<nav class="hero-buttons" aria-label="Contact links">
+			<a class="hero-button magnetic-button" href="https://github.com/Coda9X" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+					<path d="M9 18c-4.51 2-5-2-7-2" />
+				</svg>
+				<span>GitHub</span>
+			</a>
+			<a class="hero-button magnetic-button" href="mailto:itscoda9x@gmail.com" aria-label="Email Coda">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<rect width="20" height="16" x="2" y="4" rx="2" />
+					<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+				</svg>
+				<span>Contact</span>
+			</a>
+		</nav>
+	</main>
+	<div id="cursor-root" aria-hidden="true">
+		<div id="cursor-droplet"></div>
+		<div id="cursor-dot"></div>
+	</div>
+	<script>
+		(() => {
+			const canvas = document.querySelector('#bg');
+			const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
+			const cursorDot = document.querySelector('#cursor-dot');
+			const cursorDroplet = document.querySelector('#cursor-droplet');
+			const isTouchDevice = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
+			const pointer = {
+				x: innerWidth * .5, y: innerHeight * .5,
+				smoothX: innerWidth * .5, smoothY: innerHeight * .5,
+				dropX: innerWidth * .5, dropY: innerHeight * .5,
+				angle: 0, dropScale: 1, hasMoved: false, isDown: false
+			};
+			let cursorRaf = 0;
+			addEventListener('pointermove', (event) => {
+				pointer.x = event.clientX;
+				pointer.y = event.clientY;
+				pointer.hasMoved = true;
+				if (!isTouchDevice && !cursorRaf && !document.hidden) cursorRaf = requestAnimationFrame(updateCustomCursor);
+			}, { passive: true });
+			if (!isTouchDevice) {
+				addEventListener('pointerdown', (event) => {
+					if (event.button !== 2) { pointer.isDown = true; if (!cursorRaf && !document.hidden) cursorRaf = requestAnimationFrame(updateCustomCursor); }
+				}, { passive: true });
+				addEventListener('pointerup', () => { pointer.isDown = false; if (!cursorRaf && !document.hidden) cursorRaf = requestAnimationFrame(updateCustomCursor); }, { passive: true });
+			}
+			function updateCustomCursor() {
+				cursorRaf = 0;
+				if (!isTouchDevice && pointer.hasMoved) {
+					pointer.smoothX += (pointer.x - pointer.smoothX) * 0.45;
+					pointer.smoothY += (pointer.y - pointer.smoothY) * 0.45;
+					const dotScale = pointer.isDown ? 3 : 1;
+					cursorDot.style.transform = `translate3d(${pointer.smoothX.toFixed(1)}px, ${pointer.smoothY.toFixed(1)}px, 0) scale(${dotScale})`;
+					const prevX = pointer.dropX, prevY = pointer.dropY;
+					pointer.dropX += (pointer.x - pointer.dropX) * 0.2;
+					pointer.dropY += (pointer.y - pointer.dropY) * 0.2;
+					const vx = pointer.dropX - prevX, vy = pointer.dropY - prevY;
+					const speed = Math.hypot(vx, vy);
+					pointer.angle = speed > 0.35 ? Math.atan2(vy, vx) : pointer.angle + 0.014;
+					const stretch = Math.min(speed * 0.04, 0.5);
+					const targetScale = pointer.isDown ? 0.58 : 1;
+					pointer.dropScale += (targetScale - pointer.dropScale) * 0.18;
+					const scaleX = (1 + stretch) * pointer.dropScale;
+					const scaleY = Math.max(0.55, 1 - stretch * 0.4) * pointer.dropScale;
+					cursorDroplet.style.transform = `translate3d(${pointer.dropX.toFixed(1)}px, ${pointer.dropY.toFixed(1)}px, 0) rotate(${pointer.angle.toFixed(3)}rad) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+					const stillMoving = Math.abs(pointer.x - pointer.smoothX) > 0.2 || Math.abs(pointer.y - pointer.smoothY) > 0.2 || Math.abs(pointer.x - pointer.dropX) > 0.3 || Math.abs(pointer.y - pointer.dropY) > 0.3 || Math.abs(pointer.dropScale - (pointer.isDown ? 0.58 : 1)) > 0.005;
+					if (stillMoving && !document.hidden) cursorRaf = requestAnimationFrame(updateCustomCursor);
+				}
+			}
+			document.addEventListener('visibilitychange', () => {
+				if (document.hidden && cursorRaf) { cancelAnimationFrame(cursorRaf); cursorRaf = 0; }
+				else if (!document.hidden && pointer.hasMoved && !cursorRaf) cursorRaf = requestAnimationFrame(updateCustomCursor);
+			});
+			const typedHeading = document.querySelector('#typed-heading');
+			const titleCursor = document.querySelector('#title-cursor');
+			const headingText = 'I write Code';
+			let typedIndex = 0;
+			function typeHeadingOnce() {
+				if (typedIndex < headingText.length) {
+					typedHeading.textContent += headingText[typedIndex++];
+					setTimeout(typeHeadingOnce, 92);
+				} else {
+					titleCursor.classList.remove('is-typing');
+				}
+			}
+			typeHeadingOnce();
+			const magneticButtons = Array.from(document.querySelectorAll('.magnetic-button'));
+			let buttonBounds = [];
+			function refreshButtonBounds() {
+				buttonBounds = magneticButtons.map((button) => {
+					const rect = button.getBoundingClientRect();
+					return { button, left: rect.left, top: rect.top, width: rect.width, height: rect.height, cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
+				});
+			}
+			let magneticRaf = 0;
+			function updateMagneticButtons() {
+				magneticRaf = 0;
+				const maxDistance = 110;
+				const maxDistanceSquared = maxDistance * maxDistance;
+				for (const bounds of buttonBounds) {
+					const dx = pointer.x - bounds.cx;
+					const dy = pointer.y - bounds.cy;
+					const distanceSquared = dx * dx + dy * dy;
+					bounds.button.style.setProperty('--glare-x', `${Math.max(0, Math.min(100, (pointer.x - bounds.left) / bounds.width * 100)).toFixed(1)}%`);
+					bounds.button.style.setProperty('--glare-y', `${Math.max(0, Math.min(100, (pointer.y - bounds.top) / bounds.height * 100)).toFixed(1)}%`);
+					if (distanceSquared < maxDistanceSquared) {
+						const distance = Math.sqrt(distanceSquared);
+						const pull = (1 - distance / maxDistance) * 0.16;
+						bounds.button.style.transform = `translate3d(${(dx * pull).toFixed(2)}px, ${(dy * pull).toFixed(2)}px, 0)`;
+					} else {
+						bounds.button.style.transform = 'translate3d(0, 0, 0)';
+					}
+				}
+			}
+			addEventListener('pointermove', () => {
+				if (!isTouchDevice && !magneticRaf) magneticRaf = requestAnimationFrame(updateMagneticButtons);
+			}, { passive: true });
+			addEventListener('resize', refreshButtonBounds, { passive: true });
+			refreshButtonBounds();
+			let w = 0, h = 0, dpr = 1, start = performance.now(), raf = 0;
+			let lastFrame = 0, running = false, dirty = true;
+			const mobileDevice = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
+			const frameInterval = 1000 / 18;
+			const maxCanvasPixels = mobileDevice ? 750_000 : 1_250_000;
+			let resolutionQuery;
+			const strands = Array.from({ length: 32 }, (_, i) => ({
+				index: i,
+				phase: Math.random() * Math.PI * 2,
+				lane: (i - 15.5) * 0.0021,
+				curve: Math.random() * 2 - 1,
+				drift: Math.random() * Math.PI * 2,
+				width: 0.65 + Math.random() * 0.6
+			}));
+			function resize() {
+				w = innerWidth; h = innerHeight;
+				const deviceScale = window.devicePixelRatio || 1;
+				const pixelBudgetScale = Math.sqrt(maxCanvasPixels / Math.max(w * h, 1));
+				dpr = Math.max(0.75, Math.min(deviceScale, pixelBudgetScale, 2));
+				const pixelWidth = Math.max(1, Math.round(w * dpr));
+				const pixelHeight = Math.max(1, Math.round(h * dpr));
+				if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+					canvas.width = pixelWidth;
+					canvas.height = pixelHeight;
+				}
+				ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				dirty = true;
+			}
+			function watchDeviceScale() {
+				if (resolutionQuery) resolutionQuery.removeEventListener('change', onDeviceScaleChange);
+				resolutionQuery = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+				resolutionQuery.addEventListener('change', onDeviceScaleChange, { once: true });
+			}
+			function onDeviceScaleChange() {
+				resize();
+				watchDeviceScale();
+				requestDraw();
+			}
+			function draw(now) {
+				raf = 0;
+				if (document.hidden) { running = false; return; }
+				if (now - lastFrame < frameInterval) {
+					raf = requestAnimationFrame(draw);
+					return;
+				}
+				lastFrame = now;
+				dirty = false;
+				const t = (now - start) * 0.00022;
+				ctx.clearRect(0, 0, w, h);
+				ctx.save();
+				ctx.globalCompositeOperation = 'lighter';
+				const scale = Math.min(w, h);
+				const cx = w * (0.5 + Math.sin(t * 0.7) * 0.018);
+				const cy = h * (0.5 + Math.cos(t * 0.53) * 0.018);
+				const radius = scale * (0.15 + Math.sin(t * 0.8) * 0.014);
+				const gatherX = cx + Math.sin(t * 0.42) * scale * 0.018;
+				const gatherY = cy + Math.cos(t * 0.37) * scale * 0.018;
+				ctx.lineCap = 'round';
+				ctx.lineJoin = 'round';
+				const strandPaths = strands.map(() => new Path2D());
+				for (const s of strands) {
+					const phase = s.phase + t * 1.1;
+					const drift = Math.sin(t + s.drift) * 0.035;
+					const spread = s.lane * scale * 0.42 + Math.sin(t * 0.8 + s.drift) * scale * 0.008;
+					const outside = Math.max(scale * 0.24, 150);
+					const x0 = -outside + spread * 0.14;
+					const y0 = h + outside + spread * 0.14;
+					const fan = s.curve * scale * 0.42 + Math.sin(phase) * scale * 0.06;
+					const exitsRight = s.index % 2 === 0;
+					const x3 = exitsRight ? w + 2 : w * (0.58 + (s.index / (strands.length - 1)) * 0.58 + fan / w * 0.18);
+					const y3 = exitsRight ? h * (0.03 + (s.index / (strands.length - 1)) * 0.65 + fan / h * 0.12) : -2;
+					const curve = s.curve;
+					const x1 = w * 0.1 + spread * 0.3 + Math.cos(phase) * radius * 0.12;
+					const y1 = h * 0.88 + spread * 0.25 + Math.sin(phase) * radius * 0.12;
+					const x2 = gatherX + Math.sin(phase) * radius * (0.15 + Math.abs(curve) * 0.08) + curve * scale * 0.012;
+					const y2 = gatherY + Math.cos(phase) * radius * (0.13 + Math.abs(curve) * 0.07) + curve * scale * 0.01;
+					const i = s.index;
+					strandPaths[i].moveTo(x0, y0);
+					strandPaths[i].bezierCurveTo(x1, y1, x2, y2, x3, y3);
+				}
+				ctx.lineCap = 'round';
+				ctx.lineJoin = 'round';
+				ctx.globalAlpha = 0.12;
+				ctx.strokeStyle = '#ff9c38';
+				for (let i = 0; i < strands.length; i++) {
+					ctx.lineWidth = scale * 0.04 * strands[i].width;
+					ctx.stroke(strandPaths[i]);
+				}
+				ctx.globalAlpha = 0.16;
+				ctx.strokeStyle = '#ffae42';
+				for (let i = 0; i < strands.length; i++) {
+					ctx.lineWidth = scale * 0.024 * strands[i].width;
+					ctx.stroke(strandPaths[i]);
+				}
+				ctx.globalAlpha = 0.32;
+				ctx.strokeStyle = '#ffae42';
+				ctx.lineWidth = scale * 0.0053;
+				for (let i = 0; i < strands.length; i++) {
+					ctx.stroke(strandPaths[i]);
+				}
+				ctx.globalAlpha = 0.4;
+				ctx.strokeStyle = '#ffe18a';
+				ctx.lineWidth = scale * 0.00187;
+				for (let i = 0; i < strands.length; i++) {
+					ctx.stroke(strandPaths[i]);
+				}
+				const halo = ctx.createRadialGradient(cx, cy, radius * 0.05, cx, cy, radius * 2.5);
+				halo.addColorStop(0, 'rgba(255,190,77,.18)');
+				halo.addColorStop(0.24, 'rgba(255,163,61,.13)');
+				halo.addColorStop(0.58, 'rgba(255,137,48,.07)');
+				halo.addColorStop(1, 'rgba(255,115,35,0)');
+				ctx.globalAlpha = 1;
+				ctx.shadowBlur = 0;
+				ctx.fillStyle = halo;
+				ctx.beginPath();
+				ctx.arc(cx, cy, radius * 2.5, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.restore();
+				raf = requestAnimationFrame(draw);
+			}
+			function requestDraw() {
+				dirty = true;
+				if (!running && !document.hidden) {
+					running = true;
+					raf = requestAnimationFrame(draw);
+				}
+			}
+			addEventListener('resize', () => { resize(); watchDeviceScale(); requestDraw(); }, { passive: true });
+			document.addEventListener('visibilitychange', () => {
+				if (document.hidden) {
+					cancelAnimationFrame(raf);
+					raf = 0;
+					running = false;
+				}
+				else { start = performance.now(); running = false; requestDraw(); }
+			});
+			resize();
+			watchDeviceScale();
+			requestDraw();
+		})();
+	</script>
+</body>
+
+</html>
